@@ -39,6 +39,7 @@ struct Event: Equatable, Hashable {
 
         for event in events {
             let dateComponents = NSDateComponents()
+            dateComponents.calendar = Calendar(identifier: .gregorian)
             if let year = event.year { dateComponents.year = year }
             dateComponents.month = event.month
             dateComponents.day = event.day
