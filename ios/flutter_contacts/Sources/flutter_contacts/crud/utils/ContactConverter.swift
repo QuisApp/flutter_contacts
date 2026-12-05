@@ -145,19 +145,6 @@ enum ContactConverter {
         if let birthday = contact.birthday, let month = birthday.month, let day = birthday.day {
             events.append(Event(year: birthday.year, month: month, day: day, label: Label(label: .birthday)))
         }
-        for date in contact.dates {
-            guard let dateComponents = date.value as DateComponents?,
-                  let month = dateComponents.month, let day = dateComponents.day
-            else { continue }
-            let label = EventLabel.fromCN(date.label)
-            events.append(Event(
-                year: dateComponents.year,
-                month: month,
-                day: day,
-                label: label,
-                metadata: PropertyMetadata(dataId: date.identifier)
-            ))
-        }
-        return events
+        return events + contact.dates.compactMap(Event.init(fromDate:))
     }
 }

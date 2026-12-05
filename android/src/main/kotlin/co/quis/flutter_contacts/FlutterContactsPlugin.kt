@@ -31,6 +31,10 @@ class FlutterContactsPlugin :
     private lateinit var context: Context
     private val executor = Executors.newCachedThreadPool()
 
+    // Contact and group writes run one at a time: two updates of one contact interleaving their
+    // read, diff and write duplicate or lose rows.
+    private val writeExecutor = Executors.newSingleThreadExecutor()
+
     private lateinit var crudHandler: CrudHandler
     private lateinit var accountsHandler: AccountsHandler
     private lateinit var groupsHandler: GroupsHandler
@@ -47,9 +51,9 @@ class FlutterContactsPlugin :
         channel = MethodChannel(binding.binaryMessenger, "flutter_contacts")
         context = binding.applicationContext
 
-        crudHandler = CrudHandler(context, executor)
+        crudHandler = CrudHandler(context, executor, writeExecutor)
         accountsHandler = AccountsHandler(context, executor)
-        groupsHandler = GroupsHandler(context, executor)
+        groupsHandler = GroupsHandler(context, executor, writeExecutor)
         permissionsHandler = PermissionsHandler(context, executor, null)
         nativeHandler = NativeHandler(context, executor, null)
         ringtoneHandler = RingtoneHandler(context, executor)
@@ -80,6 +84,7 @@ class FlutterContactsPlugin :
         channel.setMethodCallHandler(null)
         listenerPlugin.onDetachedFromEngine(binding)
         executor.shutdown()
+        writeExecutor.shutdown()
     }
 
     override fun onMethodCall(

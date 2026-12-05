@@ -1,8 +1,8 @@
 package co.quis.flutter_contacts.groups.impl
 
+import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
-import android.net.Uri
 import android.provider.ContactsContract.Groups
 import co.quis.flutter_contacts.common.BaseHandler
 import io.flutter.plugin.common.MethodCall
@@ -19,7 +19,9 @@ class UpdateImpl(
     ) {
         val groupId = call.argument<String>("groupId")!!
         val name = call.argument<String>("name")!!
-        val groupUri = Uri.withAppendedPath(Groups.CONTENT_URI, groupId)
+        // A blank id would aim the update at every group.
+        val groupIdLong = groupId.toLongOrNull() ?: return postError(result, "Invalid group ID format")
+        val groupUri = ContentUris.withAppendedId(Groups.CONTENT_URI, groupIdLong)
         val values = ContentValues().apply { put(Groups.TITLE, name) }
         val updated = context.contentResolver.update(groupUri, values, null, null)
         if (updated == 0) {

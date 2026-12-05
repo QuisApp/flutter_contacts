@@ -36,9 +36,11 @@ struct Website: Equatable, Hashable {
     }
 
     static func apply(_ websites: [Website], to cnContact: CNMutableContact) {
-        cnContact.urlAddresses = websites.map { website in
+        cnContact.urlAddresses = LabeledValues.merge(
+            websites, stored: cnContact.urlAddresses, dataId: { $0.metadata?.dataId }, read: Website.init(fromURL:)
+        ) { website in
             let label = website.label.label.toCNLabel(customLabel: website.label.customLabel)
-            return CNLabeledValue(label: label, value: website.url as NSString)
+            return (label, website.url as NSString)
         }
     }
 }

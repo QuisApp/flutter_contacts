@@ -13,7 +13,7 @@ struct SocialMedia: Equatable, Hashable {
     }
 
     init(fromSocialProfile profile: CNLabeledValue<CNSocialProfile>) {
-        let label = SocialMediaLabel.fromService(profile.value.service, customLabel: profile.label)
+        let label = SocialMediaLabel.fromService(profile.value.service)
         self.init(
             username: profile.value.username,
             label: label,
@@ -22,7 +22,7 @@ struct SocialMedia: Equatable, Hashable {
     }
 
     init(fromInstantMessage im: CNLabeledValue<CNInstantMessageAddress>) {
-        let label = SocialMediaLabel.fromService(im.value.service, customLabel: im.label)
+        let label = SocialMediaLabel.fromService(im.value.service)
         self.init(
             username: im.value.username,
             label: label,
@@ -47,17 +47,25 @@ struct SocialMedia: Equatable, Hashable {
     static func apply(_ socialMedias: [SocialMedia], to cnContact: CNMutableContact) {
         var socialProfiles: [CNLabeledValue<CNSocialProfile>] = []
         var instantMessages: [CNLabeledValue<CNInstantMessageAddress>] = []
+        // Stored entries are matched by dataId so they keep what the model can't carry: label, URL and kind.
+        var storedProfiles = Dictionary(cnContact.socialProfiles.map { ($0.identifier, $0) }) { first, _ in first }
+        var storedMessages = Dictionary(cnContact.instantMessageAddresses.map { ($0.identifier, $0) }) { first, _ in first }
 
         for socialMedia in socialMedias {
             let label = socialMedia.label.customLabel
             let serviceLabel = socialMedia.label.label
+            let service = serviceLabel.toService() ?? label ?? serviceLabel.rawValue
+            let profile = CNSocialProfile(urlString: nil, username: socialMedia.username, userIdentifier: nil, service: service)
+            let imAddress = CNInstantMessageAddress(username: socialMedia.username, service: service)
+            let dataId = socialMedia.metadata?.dataId ?? ""
 
-            if serviceLabel.isInstantMessage, let service = serviceLabel.toService() {
-                let imAddress = CNInstantMessageAddress(username: socialMedia.username, service: service)
+            if let stored = storedProfiles.removeValue(forKey: dataId) {
+                socialProfiles.append(SocialMedia(fromSocialProfile: stored) == socialMedia ? stored : stored.settingValue(profile))
+            } else if let stored = storedMessages.removeValue(forKey: dataId) {
+                instantMessages.append(SocialMedia(fromInstantMessage: stored) == socialMedia ? stored : stored.settingValue(imAddress))
+            } else if serviceLabel.isInstantMessage, serviceLabel.toService() != nil {
                 instantMessages.append(CNLabeledValue(label: label, value: imAddress))
             } else {
-                let service = serviceLabel.toService() ?? socialMedia.label.customLabel ?? serviceLabel.rawValue
-                let profile = CNSocialProfile(urlString: nil, username: socialMedia.username, userIdentifier: nil, service: service)
                 socialProfiles.append(CNLabeledValue(label: label, value: profile))
             }
         }

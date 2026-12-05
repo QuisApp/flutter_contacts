@@ -52,7 +52,7 @@ class CreateAllImpl(
         fun flushBatch() {
             if (ops.isEmpty() || didError) return
 
-            val results = BatchHelper.applyInBatchesWithResults(contentResolver, AUTHORITY, ops)
+            val results = BatchHelper.applyWithBackReferences(contentResolver, AUTHORITY, ops)
 
             // Batch operation returns RawContact URIs only. Need to lookup Contact IDs because
             // they're required

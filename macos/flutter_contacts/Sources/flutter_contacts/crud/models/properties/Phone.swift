@@ -36,9 +36,11 @@ struct Phone: Equatable, Hashable {
     }
 
     static func apply(_ phones: [Phone], to cnContact: CNMutableContact) {
-        cnContact.phoneNumbers = phones.map { phone in
+        cnContact.phoneNumbers = LabeledValues.merge(
+            phones, stored: cnContact.phoneNumbers, dataId: { $0.metadata?.dataId }, read: Phone.init(fromPhone:)
+        ) { phone in
             let label = phone.label.label.toCNLabel(customLabel: phone.label.customLabel)
-            return CNLabeledValue(label: label, value: CNPhoneNumber(stringValue: phone.number))
+            return (label, CNPhoneNumber(stringValue: phone.number))
         }
     }
 }

@@ -49,11 +49,11 @@ enum SocialMediaLabel: String, CaseIterable {
         "yelp": CNSocialProfileServiceYelp,
     ]
 
-    static func fromService(_ service: String, customLabel: String?) -> Label<SocialMediaLabel> {
+    static func fromService(_ service: String) -> Label<SocialMediaLabel> {
         for (key, value) in serviceMap where value == service {
             return Label(label: SocialMediaLabel(rawValue: key) ?? .other)
         }
-        return Label(label: .custom, customLabel: customLabel ?? service)
+        return Label(label: .custom, customLabel: service)
     }
 
     func toService() -> String? {

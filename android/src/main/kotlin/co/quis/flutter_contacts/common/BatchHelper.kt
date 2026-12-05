@@ -28,16 +28,17 @@ object BatchHelper {
         }
     }
 
-    /** Applies operations in batches and returns flattened results. */
-    fun applyInBatchesWithResults(
+    /**
+     * Applies operations in one batch: back-references only resolve within a single applyBatch, so
+     * splitting a contact's operations would drop every row after the first chunk.
+     */
+    fun applyWithBackReferences(
         contentResolver: ContentResolver,
         authority: String,
         operations: List<ContentProviderOperation>,
     ): List<android.content.ContentProviderResult> {
         if (operations.isEmpty()) return emptyList()
-        return operations.chunked(MAX_OPERATIONS_PER_BATCH).flatMap { batch ->
-            contentResolver.applyBatch(authority, ArrayList(batch)).toList()
-        }
+        return contentResolver.applyBatch(authority, ArrayList(operations)).toList()
     }
 
     /** Iterates items in safe IN(...) selection batches. */

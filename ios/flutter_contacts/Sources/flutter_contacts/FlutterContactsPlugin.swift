@@ -10,6 +10,14 @@ public class FlutterContactsPlugin: NSObject, FlutterPlugin {
         "native": NativeHandler(),
     ]
 
+    /// Writes run one at a time: each fetches, changes and saves, and the store rejects one of two
+    /// overlapping writes to the same contact. Reads stay concurrent.
+    private static let writeMethods: Set<String> = [
+        "crud.create", "crud.createAll", "crud.update", "crud.updateAll", "crud.delete", "crud.deleteAll",
+        "groups.create", "groups.update", "groups.delete", "groups.addContacts", "groups.removeContacts",
+    ]
+    private let writeQueue = DispatchQueue(label: "co.quis.flutter_contacts.writes", qos: .userInitiated)
+
     public static func register(with registrar: FlutterPluginRegistrar) {
         let channel = FlutterMethodChannel(name: "flutter_contacts", binaryMessenger: registrar.messenger())
         registrar.addMethodCallDelegate(FlutterContactsPlugin(), channel: channel)
@@ -17,7 +25,8 @@ public class FlutterContactsPlugin: NSObject, FlutterPlugin {
     }
 
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        DispatchQueue.global(qos: .userInitiated).async {
+        let queue = Self.writeMethods.contains(call.method) ? writeQueue : DispatchQueue.global(qos: .userInitiated)
+        queue.async {
             let parts = call.method.split(separator: ".", maxSplits: 1)
             guard parts.count == 2,
                   let handler = self.handlers[String(parts[0])]

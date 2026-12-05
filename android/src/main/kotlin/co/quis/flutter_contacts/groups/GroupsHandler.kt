@@ -16,14 +16,15 @@ import java.util.concurrent.ExecutorService
 class GroupsHandler(
     private val context: Context,
     private val executor: ExecutorService,
+    private val writeExecutor: ExecutorService,
 ) : MappedHandler() {
     private val getImpl = GetImpl(context, executor)
     private val getAllImpl = GetAllImpl(context, executor)
-    private val createImpl = CreateImpl(context, executor)
-    private val updateImpl = UpdateImpl(context, executor)
-    private val deleteImpl = DeleteImpl(context, executor)
-    private val addContactsImpl = AddContactsImpl(context, executor)
-    private val removeContactsImpl = RemoveContactsImpl(context, executor)
+    private val createImpl = CreateImpl(context, writeExecutor)
+    private val updateImpl = UpdateImpl(context, writeExecutor)
+    private val deleteImpl = DeleteImpl(context, writeExecutor)
+    private val addContactsImpl = AddContactsImpl(context, writeExecutor)
+    private val removeContactsImpl = RemoveContactsImpl(context, writeExecutor)
     private val getForContactImpl = GetForContactImpl(context, executor)
 
     override val handlers =
