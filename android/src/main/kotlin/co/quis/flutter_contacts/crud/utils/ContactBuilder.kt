@@ -456,12 +456,7 @@ object ContactBuilder {
         event: Event,
         dataList: ArrayList<ContentValues>,
     ) {
-        val dateString =
-            if (event.year != null) {
-                String.format("%04d-%02d-%02d", event.year, event.month, event.day)
-            } else {
-                String.format("--%02d-%02d", event.month, event.day)
-            }
+        val dateString = Event.formatDate(event.year, event.month, event.day)
         val (eventType, customLabel) =
             EventLabel.toAndroidLabel(event.label.label, event.label.customLabel)
         dataList.add(

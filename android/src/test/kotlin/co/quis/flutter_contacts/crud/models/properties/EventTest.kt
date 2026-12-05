@@ -3,6 +3,7 @@ package co.quis.flutter_contacts.crud.models.properties
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.util.Locale
 
 class EventTest {
     // Extended format: vCard 3.0 (RFC 2426) and the AOSP Contacts app.
@@ -101,5 +102,17 @@ class EventTest {
     fun keepsAcceptingDatesThatAreRangeValidButNotCalendarValid() {
         assertEquals(Triple(1978, 2, 29), Event.parseDate("1978-02-29"))
         assertEquals(Triple(null, 2, 30), Event.parseDate("--02-30"))
+    }
+
+    @Test
+    fun formatsDatesWithAsciiDigitsWhateverTheLocale() {
+        val locale = Locale.getDefault()
+        Locale.setDefault(Locale.forLanguageTag("ar-EG"))
+        try {
+            assertEquals("1996-04-15", Event.formatDate(1996, 4, 15))
+            assertEquals("--04-15", Event.formatDate(null, 4, 15))
+        } finally {
+            Locale.setDefault(locale)
+        }
     }
 }

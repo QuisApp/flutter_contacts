@@ -6,6 +6,7 @@ import co.quis.flutter_contacts.common.CursorHelpers.getStringOrNull
 import co.quis.flutter_contacts.crud.models.JsonHelpers
 import co.quis.flutter_contacts.crud.models.labels.EventLabel
 import co.quis.flutter_contacts.crud.models.labels.Label
+import java.util.Locale
 import java.util.Objects
 import android.provider.ContactsContract.CommonDataKinds.Event as EventData
 
@@ -37,6 +38,21 @@ data class Event(
                 metadata = PropertyHelpers.extractMetadata(cursor),
             )
         }
+
+        /**
+         * Formats a date as Android stores it: `yyyy-MM-dd`, or `--MM-dd` without a year. ASCII
+         * digits whatever the locale, or the date can't be read back.
+         */
+        fun formatDate(
+            year: Int?,
+            month: Int,
+            day: Int,
+        ): String =
+            if (year != null) {
+                String.format(Locale.ROOT, "%04d-%02d-%02d", year, month, day)
+            } else {
+                String.format(Locale.ROOT, "--%02d-%02d", month, day)
+            }
 
         /**
          * Parses a `START_DATE` value into a (year, month, day) triple, or returns null if it
@@ -94,13 +110,6 @@ data class Event(
         return result
     }
 
-    private fun buildDateString(): String =
-        if (year != null) {
-            String.format("%04d-%02d-%02d", year, month, day)
-        } else {
-            String.format("--%02d-%02d", month, day)
-        }
-
     fun toInsertOperation(
         rawContactId: Long? = null,
         rawContactIndex: Int = 0,
@@ -113,7 +122,7 @@ data class Event(
             EventData.CONTENT_ITEM_TYPE,
             addYield,
         ) {
-            withValue(EventData.START_DATE, buildDateString())
+            withValue(EventData.START_DATE, formatDate(year, month, day))
             withTypeAndLabel(EventData.TYPE, EventData.LABEL, labelPair)
         }
     }
@@ -123,7 +132,7 @@ data class Event(
         return PropertyHelpers.buildUpdateOperation(
             PropertyHelpers.requireDataId(metadata, "event"),
         ) {
-            withValue(EventData.START_DATE, buildDateString())
+            withValue(EventData.START_DATE, formatDate(year, month, day))
             withTypeAndLabel(EventData.TYPE, EventData.LABEL, labelPair)
         }
     }
