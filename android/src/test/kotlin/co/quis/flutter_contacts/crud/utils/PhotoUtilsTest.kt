@@ -5,10 +5,13 @@ import android.util.Base64
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import co.quis.flutter_contacts.crud.models.properties.Photo as PhotoModel
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -26,5 +29,12 @@ class PhotoUtilsTest {
         PhotoUtils.savePhotos(contentResolver, (1L..260L).map { it to png })
 
         assertEquals(listOf(200, 200, 120), batchSizes)
+    }
+
+    @Test
+    fun unchangedThumbnailIsNotSavedOverTheFullSizePhoto() {
+        val stored = PhotoModel(thumbnail = byteArrayOf(1))
+        assertTrue(PhotoUtils.isStored(PhotoModel(thumbnail = byteArrayOf(1)), stored))
+        assertFalse(PhotoUtils.isStored(PhotoModel(thumbnail = byteArrayOf(2)), stored))
     }
 }

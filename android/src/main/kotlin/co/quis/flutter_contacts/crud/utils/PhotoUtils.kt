@@ -14,6 +14,7 @@ import android.provider.ContactsContract.RawContacts
 import android.util.Log
 import co.quis.flutter_contacts.common.BatchHelper
 import java.io.ByteArrayOutputStream
+import co.quis.flutter_contacts.crud.models.properties.Photo as PhotoModel
 
 object PhotoUtils {
     // Intent extras cross a Binder transaction capped at ~1 MB; leave room for the rest.
@@ -49,6 +50,20 @@ object PhotoUtils {
         } while (bytes.size > MAX_INTENT_PHOTO_BYTES && quality > 0)
         return bytes
     }
+
+    /**
+     * Whether [photo], passed back to update(), holds the [stored] bytes. Saving them again would
+     * re-encode them, and a thumbnail from a thumbnail-only fetch would replace the full-size photo.
+     */
+    fun isStored(
+        photo: PhotoModel?,
+        stored: PhotoModel?,
+    ): Boolean =
+        if (photo?.fullSize != null) {
+            photo.fullSize contentEquals stored?.fullSize
+        } else {
+            photo?.thumbnail contentEquals stored?.thumbnail
+        }
 
     fun savePhoto(
         contentResolver: ContentResolver,

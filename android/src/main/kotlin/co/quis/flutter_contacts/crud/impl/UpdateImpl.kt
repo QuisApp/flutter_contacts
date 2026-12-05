@@ -84,7 +84,9 @@ class UpdateImpl(
 
         val photoData = newContact.photo?.fullSize ?: newContact.photo?.thumbnail
         if (photoData != null) {
-            PhotoUtils.savePhoto(contentResolver, primaryRawContactId, photoData)
+            if (!PhotoUtils.isStored(newContact.photo, existingContact.photo)) {
+                PhotoUtils.savePhoto(contentResolver, primaryRawContactId, photoData)
+            }
         } else if (existingContact.photo?.thumbnail != null ||
             existingContact.photo?.fullSize != null
         ) {

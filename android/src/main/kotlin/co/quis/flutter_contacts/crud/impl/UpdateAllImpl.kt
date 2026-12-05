@@ -141,7 +141,9 @@ class UpdateAllImpl(
 
             val photoData = newContact.photo?.fullSize ?: newContact.photo?.thumbnail
             if (photoData != null) {
-                photoUpdates.add(primaryRawContactId to photoData)
+                if (!PhotoUtils.isStored(newContact.photo, existingContact.photo)) {
+                    photoUpdates.add(primaryRawContactId to photoData)
+                }
             } else if (existingContact.photo?.thumbnail != null ||
                 existingContact.photo?.fullSize != null
             ) {
