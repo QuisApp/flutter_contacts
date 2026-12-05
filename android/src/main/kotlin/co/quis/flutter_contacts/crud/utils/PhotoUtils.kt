@@ -81,7 +81,10 @@ object PhotoUtils {
                 bytes = 0
             }
             small.forEach { (rawContactId, data) ->
-                if (bytes + data.size > MAX_PHOTO_BATCH_BYTES) flush()
+                // Many tiny photos fit the byte budget but not the provider's operation limit.
+                if (bytes + data.size > MAX_PHOTO_BATCH_BYTES || ops.size + 2 > BatchHelper.MAX_OPERATIONS_PER_BATCH) {
+                    flush()
+                }
                 ops.add(
                     ContentProviderOperation
                         .newDelete(Data.CONTENT_URI)
