@@ -24,6 +24,8 @@ data class Address(
     companion object {
         fun isNotEmpty(value: String?) = !value.isNullOrBlank()
 
+        private fun trimmedOrNull(value: String?) = value?.trim()?.ifEmpty { null }
+
         fun fromJson(json: Map<String, Any?>): Address {
             val label = JsonHelpers.decodeRequiredObject(json, "label", Label::fromJson)
             return Address(
@@ -97,26 +99,32 @@ data class Address(
         }
     }
 
-    fun toUpdateOperation(): ContentProviderOperation {
+    fun toUpdateOperation(existing: Address? = null): ContentProviderOperation {
         val labelPair = AddressLabel.toAndroidLabel(label.label, label.customLabel)
+        // A formatted address passed back unchanged next to edited components is stale: null lets
+        // the provider rebuild it.
+        val staleFormatted =
+            existing != null && formatted == existing.formatted && components() != existing.components()
         return PropertyHelpers.buildUpdateOperation(
             PropertyHelpers.requireDataId(metadata, "address"),
         ) {
-            if (isNotEmpty(formatted)) {
-                withValue(StructuredPostal.FORMATTED_ADDRESS, formatted?.trim())
-            }
-            if (isNotEmpty(street)) withValue(StructuredPostal.STREET, street?.trim())
-            if (isNotEmpty(poBox)) withValue(StructuredPostal.POBOX, poBox?.trim())
-            if (isNotEmpty(neighborhood)) {
-                withValue(StructuredPostal.NEIGHBORHOOD, neighborhood?.trim())
-            }
-            if (isNotEmpty(city)) withValue(StructuredPostal.CITY, city?.trim())
-            if (isNotEmpty(state)) withValue(StructuredPostal.REGION, state?.trim())
-            if (isNotEmpty(postalCode)) withValue(StructuredPostal.POSTCODE, postalCode?.trim())
-            if (isNotEmpty(country)) withValue(StructuredPostal.COUNTRY, country?.trim())
+            // Every column is written, null when blank, so a component can be cleared.
+            withValue(
+                StructuredPostal.FORMATTED_ADDRESS,
+                if (staleFormatted) null else trimmedOrNull(formatted),
+            )
+            withValue(StructuredPostal.STREET, trimmedOrNull(street))
+            withValue(StructuredPostal.POBOX, trimmedOrNull(poBox))
+            withValue(StructuredPostal.NEIGHBORHOOD, trimmedOrNull(neighborhood))
+            withValue(StructuredPostal.CITY, trimmedOrNull(city))
+            withValue(StructuredPostal.REGION, trimmedOrNull(state))
+            withValue(StructuredPostal.POSTCODE, trimmedOrNull(postalCode))
+            withValue(StructuredPostal.COUNTRY, trimmedOrNull(country))
             withTypeAndLabel(StructuredPostal.TYPE, StructuredPostal.LABEL, labelPair)
         }
     }
+
+    private fun components() = listOf(street, poBox, neighborhood, city, state, postalCode, country).map(::trimmedOrNull)
 
     fun toDeleteOperation(): ContentProviderOperation =
         PropertyHelpers.buildDeleteOperation(

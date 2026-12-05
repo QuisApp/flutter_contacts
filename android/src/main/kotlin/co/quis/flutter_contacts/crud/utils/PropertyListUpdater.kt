@@ -79,7 +79,9 @@ object PropertyListUpdater {
         rawContactId,
         getDataId = { it.metadata?.dataId },
         toInsert = { address, rawId -> address.toInsertOperation(rawContactId = rawId) },
-        toUpdate = Address::toUpdateOperation,
+        toUpdate = { address ->
+            address.toUpdateOperation(oldList.find { it.metadata?.dataId == address.metadata?.dataId })
+        },
         toDelete = Address::toDeleteOperation,
     )
 
