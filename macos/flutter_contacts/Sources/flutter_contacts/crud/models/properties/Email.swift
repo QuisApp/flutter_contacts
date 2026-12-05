@@ -36,9 +36,11 @@ struct Email: Equatable, Hashable {
     }
 
     static func apply(_ emails: [Email], to cnContact: CNMutableContact) {
-        cnContact.emailAddresses = emails.map { email in
+        cnContact.emailAddresses = LabeledValues.merge(
+            emails, stored: cnContact.emailAddresses, dataId: { $0.metadata?.dataId }, read: Email.init(fromEmail:)
+        ) { email in
             let label = email.label.label.toCNLabel(customLabel: email.label.customLabel)
-            return CNLabeledValue(label: label, value: email.address as NSString)
+            return (label, email.address as NSString)
         }
     }
 }

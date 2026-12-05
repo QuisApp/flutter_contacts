@@ -36,9 +36,11 @@ struct Relation: Equatable, Hashable {
     }
 
     static func apply(_ relations: [Relation], to cnContact: CNMutableContact) {
-        cnContact.contactRelations = relations.map { relation in
+        cnContact.contactRelations = LabeledValues.merge(
+            relations, stored: cnContact.contactRelations, dataId: { $0.metadata?.dataId }, read: Relation.init(fromRelation:)
+        ) { relation in
             let label = relation.label.label.toCNLabel(customLabel: relation.label.customLabel)
-            return CNLabeledValue(label: label, value: CNContactRelation(name: relation.name))
+            return (label, CNContactRelation(name: relation.name))
         }
     }
 }

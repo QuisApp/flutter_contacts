@@ -79,9 +79,13 @@ struct Address: Equatable, Hashable {
     }
 
     static func apply(_ addresses: [Address], to cnContact: CNMutableContact) {
-        cnContact.postalAddresses = addresses.map { address in
+        cnContact.postalAddresses = LabeledValues.merge(
+            addresses, stored: cnContact.postalAddresses, dataId: { $0.metadata?.dataId }, read: Address.init(fromAddress:)
+        ) { address in
             let label = address.label.label.toCNLabel(customLabel: address.label.customLabel)
             let postalAddress = CNMutablePostalAddress()
+            // Contacts has no free-text field: a text-only address becomes the street, as on Android.
+            if let formatted = address.formatted, address.hasNoComponents { postalAddress.street = formatted }
             if let street = address.street { postalAddress.street = street }
             if let city = address.city { postalAddress.city = city }
             if let state = address.state { postalAddress.state = state }
@@ -90,7 +94,11 @@ struct Address: Equatable, Hashable {
             if let isoCountryCode = address.isoCountryCode { postalAddress.isoCountryCode = isoCountryCode }
             if let subAdministrativeArea = address.subAdministrativeArea { postalAddress.subAdministrativeArea = subAdministrativeArea }
             if let subLocality = address.subLocality { postalAddress.subLocality = subLocality }
-            return CNLabeledValue(label: label, value: postalAddress)
+            return (label, postalAddress as CNPostalAddress)
         }
+    }
+
+    private var hasNoComponents: Bool {
+        [street, city, state, postalCode, country, isoCountryCode, subAdministrativeArea, subLocality].allSatisfy { $0 == nil }
     }
 }

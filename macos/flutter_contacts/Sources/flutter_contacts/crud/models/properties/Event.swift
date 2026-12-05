@@ -16,6 +16,18 @@ struct Event: Equatable, Hashable {
         self.metadata = metadata
     }
 
+    init?(fromDate date: CNLabeledValue<NSDateComponents>) {
+        let dateComponents = date.value as DateComponents
+        guard let month = dateComponents.month, let day = dateComponents.day else { return nil }
+        self.init(
+            year: dateComponents.year,
+            month: month,
+            day: day,
+            label: EventLabel.fromCN(date.label),
+            metadata: PropertyMetadata(dataId: date.identifier)
+        )
+    }
+
     func toJson() -> Json {
         var json: Json = ["month": month, "day": day, "label": label.toJson()]
         json.set("year", year)
@@ -34,25 +46,32 @@ struct Event: Equatable, Hashable {
     }
 
     static func apply(_ events: [Event], to cnContact: CNMutableContact) {
-        var dates: [CNLabeledValue<NSDateComponents>] = []
+        var dates: [Event] = []
         var birthday: DateComponents? = nil
 
         for event in events {
-            let dateComponents = NSDateComponents()
-            dateComponents.calendar = Calendar(identifier: .gregorian)
-            if let year = event.year { dateComponents.year = year }
-            dateComponents.month = event.month
-            dateComponents.day = event.day
-
             if event.label.label == EventLabel.birthday {
-                birthday = dateComponents as DateComponents
+                birthday = event.dateComponents as DateComponents
             } else {
-                let label = event.label.label.toCNLabel(customLabel: event.label.customLabel)
-                dates.append(CNLabeledValue(label: label, value: dateComponents))
+                dates.append(event)
             }
         }
 
         cnContact.birthday = birthday
-        cnContact.dates = dates
+        cnContact.dates = LabeledValues.merge(
+            dates, stored: cnContact.dates, dataId: { $0.metadata?.dataId }, read: Event.init(fromDate:)
+        ) { event in
+            let label = event.label.label.toCNLabel(customLabel: event.label.customLabel)
+            return (label, event.dateComponents)
+        }
+    }
+
+    private var dateComponents: NSDateComponents {
+        let dateComponents = NSDateComponents()
+        dateComponents.calendar = Calendar(identifier: .gregorian)
+        if let year { dateComponents.year = year }
+        dateComponents.month = month
+        dateComponents.day = day
+        return dateComponents
     }
 }
