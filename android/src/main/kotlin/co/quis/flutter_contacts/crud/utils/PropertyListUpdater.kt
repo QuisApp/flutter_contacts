@@ -7,6 +7,7 @@ import co.quis.flutter_contacts.crud.models.properties.Event
 import co.quis.flutter_contacts.crud.models.properties.Note
 import co.quis.flutter_contacts.crud.models.properties.Organization
 import co.quis.flutter_contacts.crud.models.properties.Phone
+import co.quis.flutter_contacts.crud.models.properties.PropertyMetadata
 import co.quis.flutter_contacts.crud.models.properties.Relation
 import co.quis.flutter_contacts.crud.models.properties.SocialMedia
 import co.quis.flutter_contacts.crud.models.properties.Website
@@ -21,6 +22,7 @@ object PropertyListUpdater {
         toInsert: (T, Long) -> ContentProviderOperation,
         toUpdate: (T) -> ContentProviderOperation,
         toDelete: (T) -> ContentProviderOperation,
+        duplicatesOf: (stored: T, item: T) -> List<T> = { _, _ -> emptyList() },
     ) {
         // Match by dataId: update matches, delete old items not in new, insert new items whose
         // dataId is missing or isn't this contact's (copied from another contact, or stale)
@@ -29,7 +31,17 @@ object PropertyListUpdater {
 
         oldMap.forEach { (dataId, oldItem) ->
             if (dataId != null) {
-                newMap[dataId]?.let { ops.add(toUpdate(it)) } ?: ops.add(toDelete(oldItem))
+                val newItem = newMap[dataId]
+                if (newItem == null) {
+                    ops.add(toDelete(oldItem))
+                    duplicatesOf(oldItem, oldItem).forEach { ops.add(toDelete(it)) }
+                } else {
+                    ops.add(toUpdate(newItem))
+                    // Hidden duplicates get the same edit, but are left alone when nothing changed.
+                    if (newItem != oldItem) {
+                        duplicatesOf(oldItem, newItem).forEach { ops.add(toUpdate(it)) }
+                    }
+                }
             }
         }
         newList
@@ -51,6 +63,12 @@ object PropertyListUpdater {
         toInsert = { phone, rawId -> phone.toInsertOperation(rawContactId = rawId) },
         toUpdate = Phone::toUpdateOperation,
         toDelete = Phone::toDeleteOperation,
+        duplicatesOf = { stored, phone ->
+            stored.metadata
+                ?.duplicateDataIds
+                .orEmpty()
+                .map { phone.copy(metadata = PropertyMetadata(dataId = it)) }
+        },
     )
 
     fun updateEmails(
@@ -67,6 +85,12 @@ object PropertyListUpdater {
         toInsert = { email, rawId -> email.toInsertOperation(rawContactId = rawId) },
         toUpdate = Email::toUpdateOperation,
         toDelete = Email::toDeleteOperation,
+        duplicatesOf = { stored, email ->
+            stored.metadata
+                ?.duplicateDataIds
+                .orEmpty()
+                .map { email.copy(metadata = PropertyMetadata(dataId = it)) }
+        },
     )
 
     fun updateAddresses(

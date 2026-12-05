@@ -217,23 +217,53 @@ object PropertyUtils {
     // Aggregated contacts can expose the same number or email once per raw contact, sometimes
     // with cosmetic differences. Collapse entries that share an identity (normalized value +
     // label), keeping the first. See https://github.com/QuisApp/flutter_contacts/issues/229.
-    private fun dedupePhones(phones: List<Phone>): List<Phone> {
-        val seen = HashSet<Triple<String, String, String?>>()
-        return phones.filter { phone ->
-            val normalized = phone.normalizedNumber ?: return@filter true
-            seen.add(Triple(normalized, phone.label.label, phone.label.customLabel))
-        }
-    }
+    private fun dedupePhones(phones: List<Phone>): List<Phone> =
+        dedupe(
+            phones,
+            identity = { phone ->
+                phone.normalizedNumber?.let { Triple(it, phone.label.label, phone.label.customLabel) }
+            },
+            dataId = { it.metadata?.dataId },
+            withDuplicates = { phone, ids -> phone.copy(metadata = phone.metadata?.copy(duplicateDataIds = ids)) },
+        )
 
-    private fun dedupeEmails(emails: List<Email>): List<Email> {
-        val seen = HashSet<Triple<String, String, String?>>()
-        return emails.filter { email ->
-            val normalized =
+    private fun dedupeEmails(emails: List<Email>): List<Email> =
+        dedupe(
+            emails,
+            identity = { email ->
                 email.address
                     .trim()
                     .lowercase()
-                    .ifEmpty { return@filter true }
-            seen.add(Triple(normalized, email.label.label, email.label.customLabel))
+                    .takeIf { it.isNotEmpty() }
+                    ?.let { Triple(it, email.label.label, email.label.customLabel) }
+            },
+            dataId = { it.metadata?.dataId },
+            withDuplicates = { email, ids -> email.copy(metadata = email.metadata?.copy(duplicateDataIds = ids)) },
+        )
+
+    // The kept entry remembers the data ids of the ones it hides, so that update() removes or edits
+    // them with it instead of letting them resurface.
+    private fun <T> dedupe(
+        items: List<T>,
+        identity: (T) -> Any?,
+        dataId: (T) -> String?,
+        withDuplicates: (T, List<String>) -> T,
+    ): List<T> {
+        val hiddenByIdentity = HashMap<Any, MutableList<String>>()
+        val kept =
+            items.filter { item ->
+                val key = identity(item) ?: return@filter true
+                val hidden = hiddenByIdentity[key]
+                if (hidden == null) {
+                    hiddenByIdentity[key] = mutableListOf()
+                } else {
+                    dataId(item)?.let(hidden::add)
+                }
+                hidden == null
+            }
+        return kept.map { item ->
+            val hidden = identity(item)?.let(hiddenByIdentity::get)
+            if (hidden.isNullOrEmpty()) item else withDuplicates(item, hidden)
         }
     }
 

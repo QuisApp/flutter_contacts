@@ -3,6 +3,8 @@ package co.quis.flutter_contacts.crud.models.properties
 data class PropertyMetadata(
     val dataId: String? = null,
     val rawContactId: String? = null,
+    /** Data ids of rows hidden on read as duplicates of this one, for update(). Not sent to Dart. */
+    val duplicateDataIds: List<String> = emptyList(),
 ) {
     companion object {
         fun fromJson(json: Map<String, Any?>): PropertyMetadata =
