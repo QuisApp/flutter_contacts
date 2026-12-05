@@ -1,3 +1,25 @@
+## 2.6.2
+
+- Fix parallel writes on one contact: Android duplicated or lost rows, iOS/macOS
+  failed with `CNErrorDomain error 2`. Contact and group writes now run one at a
+  time (reads stay concurrent), so many single `create()` calls no longer
+  overlap; use `createAll()` for bulk.
+- Fix `update()` after a thumbnail-only fetch replacing the full-size photo with
+  the thumbnail, and an unchanged photo being saved (re-encoded) again on
+  Android.
+- Fix `update()` on iOS/macOS corrupting social profiles and instant-message
+  addresses, and giving every phone, email, address, website, relation and date
+  a new identifier.
+- Fix Android `create()` / `createAll()` losing fields of a large contact.
+- Fix Android `update()` not clearing address fields, dropping an item copied
+  from another contact, and leaving hidden duplicate phones and emails that came
+  back after being removed or edited. Removing one now removes its copies in
+  linked accounts too.
+- Fix Android dates written with non-ASCII digits on some locales, and photo
+  batches exceeding the provider's operation limit.
+- **Behavior change:** Android `delete()` and `groups.update()` throw for a
+  non-numeric id; a blank id addressed the whole table.
+
 ## 2.6.1
 
 - Fix `showCreator()` on iOS/macOS showing birthdays and other dates with an
