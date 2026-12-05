@@ -16,16 +16,17 @@ import java.util.concurrent.ExecutorService
 class CrudHandler(
     private val context: Context,
     private val executor: ExecutorService,
+    private val writeExecutor: ExecutorService,
 ) : MappedHandler() {
     override val handlers =
         mapOf(
             "get" to GetImpl(context, executor),
             "getAll" to GetAllImpl(context, executor),
-            "create" to CreateImpl(context, executor),
-            "createAll" to CreateAllImpl(context, executor),
-            "update" to UpdateImpl(context, executor),
-            "updateAll" to UpdateAllImpl(context, executor),
-            "delete" to DeleteImpl(context, executor),
-            "deleteAll" to DeleteAllImpl(context, executor),
+            "create" to CreateImpl(context, writeExecutor),
+            "createAll" to CreateAllImpl(context, writeExecutor),
+            "update" to UpdateImpl(context, writeExecutor),
+            "updateAll" to UpdateAllImpl(context, writeExecutor),
+            "delete" to DeleteImpl(context, writeExecutor),
+            "deleteAll" to DeleteAllImpl(context, writeExecutor),
         )
 }
