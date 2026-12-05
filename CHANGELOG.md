@@ -1,3 +1,8 @@
+## 2.6.1
+
+- Fix `showCreator()` on iOS/macOS showing birthdays and other dates with an
+  empty date field — thanks @ThomasEcalle (#266).
+
 ## 2.6.0
 
 - Fix Android's contacts provider crashing (and photos being lost) when many
