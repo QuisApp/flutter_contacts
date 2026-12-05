@@ -1,7 +1,7 @@
 package co.quis.flutter_contacts.crud.impl
 
+import android.content.ContentUris
 import android.content.Context
-import android.net.Uri
 import android.provider.ContactsContract.Contacts
 import co.quis.flutter_contacts.common.BaseHandler
 import io.flutter.plugin.common.MethodCall
@@ -17,7 +17,9 @@ class DeleteImpl(
         result: MethodChannel.Result,
     ) {
         val id = call.argument<String>("id")!!
-        context.contentResolver.delete(Uri.withAppendedPath(Contacts.CONTENT_URI, id), null, null)
+        // A blank id would aim the delete at the whole table.
+        val idLong = id.toLongOrNull() ?: return postError(result, "Invalid contact ID format")
+        context.contentResolver.delete(ContentUris.withAppendedId(Contacts.CONTENT_URI, idLong), null, null)
         postResult(result, null)
     }
 }
