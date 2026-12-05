@@ -73,6 +73,7 @@ object PhotoUtils {
         synchronized(this) {
             var ops = mutableListOf<ContentProviderOperation>()
             var bytes = 0
+
             fun flush() {
                 if (ops.isEmpty()) return
                 contentResolver.applyBatch(AUTHORITY, ArrayList(ops))
