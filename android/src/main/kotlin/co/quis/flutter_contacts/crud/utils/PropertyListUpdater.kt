@@ -22,8 +22,8 @@ object PropertyListUpdater {
         toUpdate: (T) -> ContentProviderOperation,
         toDelete: (T) -> ContentProviderOperation,
     ) {
-        // Match by dataId: update matches, delete old items not in new, insert new items without
-        // dataId
+        // Match by dataId: update matches, delete old items not in new, insert new items whose
+        // dataId is missing or isn't this contact's (copied from another contact, or stale)
         val oldMap = oldList.associateBy { getDataId(it) }
         val newMap = newList.associateBy { getDataId(it) }
 
@@ -32,7 +32,9 @@ object PropertyListUpdater {
                 newMap[dataId]?.let { ops.add(toUpdate(it)) } ?: ops.add(toDelete(oldItem))
             }
         }
-        newList.filter { getDataId(it) == null }.forEach { ops.add(toInsert(it, rawContactId)) }
+        newList
+            .filter { getDataId(it).let { id -> id == null || id !in oldMap } }
+            .forEach { ops.add(toInsert(it, rawContactId)) }
     }
 
     fun updatePhones(
