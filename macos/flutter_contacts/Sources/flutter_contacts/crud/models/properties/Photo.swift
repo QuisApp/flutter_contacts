@@ -44,6 +44,10 @@ struct Photo: Equatable, Hashable {
     var isEmpty: Bool { thumbnail == nil && fullSize == nil }
 
     static func apply(_ photo: Photo?, to cnContact: CNMutableContact) {
+        // An unchanged thumbnail from a thumbnail-only fetch must not replace the full-size image.
+        if photo?.fullSize == nil, let thumbnail = photo?.thumbnail, thumbnail == cnContact.thumbnailImageData {
+            return
+        }
         cnContact.imageData = photo?.fullSize ?? photo?.thumbnail
     }
 }
