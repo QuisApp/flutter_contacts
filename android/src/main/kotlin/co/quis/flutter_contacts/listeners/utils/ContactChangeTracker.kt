@@ -47,11 +47,14 @@ class ContactChangeTracker(
             }
         }.takeIf { it.isNotEmpty() }
 
+    // The provider bumps a contact's timestamp when it merely considers it for aggregation.
+    private val hashedProperties = PropertyUtils.ALL_PROPERTIES_WITH_PHOTO_THUMBNAIL - "timestamp"
+
     private fun getContactHashes(): Map<String, Int> {
         val contacts =
             ContactFetcher.getAllContacts(
                 context.contentResolver,
-                PropertyUtils.ALL_PROPERTIES_WITH_PHOTO_THUMBNAIL,
+                hashedProperties,
                 null,
                 null,
                 null,
