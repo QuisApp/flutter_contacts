@@ -200,13 +200,16 @@ object PropertyUtils {
     private fun <T> sortByDataId(
         items: List<T>,
         dataId: (T) -> String?,
-    ) = items.sortedWith(compareBy { dataId(it).orEmpty() })
+    ) = items.sortedWith(compareBy { dataIdOrder(dataId(it)) })
 
     private fun <T> sortByPrimaryThenId(
         items: List<T>,
         isPrimary: (T) -> Boolean?,
         dataId: (T) -> String?,
-    ) = items.sortedWith(compareBy({ isPrimary(it) != true }, { dataId(it).orEmpty() }))
+    ) = items.sortedWith(compareBy({ isPrimary(it) != true }, { dataIdOrder(dataId(it)) }))
+
+    // Data ids are row numbers: compared as text, "100144" sorts before "25825".
+    private fun dataIdOrder(dataId: String?) = dataId?.toLongOrNull() ?: Long.MAX_VALUE
 
     fun sortPhones(phones: List<Phone>) =
         sortByPrimaryThenId(dedupePhones(phones), isPrimary = { it.isPrimary }, dataId = { it.metadata?.dataId })
