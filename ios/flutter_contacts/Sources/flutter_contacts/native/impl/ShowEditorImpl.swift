@@ -77,8 +77,15 @@ enum ShowEditorImpl {
             // An existence check, so fetch the identifier rather than every key
             // needed to render a contact card.
             let keys = [CNContactIdentifierKey as CNKeyDescriptor]
-            let contact = try? CNContactStore().unifiedContact(withIdentifier: contactId, keysToFetch: keys)
-            guard contact == nil, let navController else { return }
+            let isDeleted: Bool
+            do {
+                _ = try CNContactStore().unifiedContact(withIdentifier: contactId, keysToFetch: keys)
+                isDeleted = false
+            } catch {
+                // Only a missing record means deleted; any other failure keeps the editor open.
+                isDeleted = (error as? CNError)?.code == .recordDoesNotExist
+            }
+            guard isDeleted, let navController else { return }
             // Stop observing before dismissing: `CNContactStoreDidChange` arrives in
             // bursts, and the completion below doesn't run until the dismissal
             // animation ends, so a later notification would dismiss a second time.
