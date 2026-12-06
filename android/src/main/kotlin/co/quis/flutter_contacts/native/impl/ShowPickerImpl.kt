@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.ContactsContract
 import co.quis.flutter_contacts.common.BaseHandler
+import co.quis.flutter_contacts.common.ScreenGuard
 import co.quis.flutter_contacts.common.argList
 import co.quis.flutter_contacts.crud.models.contact.Contact
 import co.quis.flutter_contacts.crud.utils.ContactFetcher
@@ -19,6 +20,7 @@ import java.util.concurrent.ExecutorService
 class ShowPickerImpl(
     context: Context,
     executor: ExecutorService,
+    private val screenGuard: ScreenGuard,
 ) : BaseHandler(context, executor) {
     private var activityBinding: ActivityPluginBinding? = null
     private var pendingResult: MethodChannel.Result? = null
@@ -46,9 +48,18 @@ class ShowPickerImpl(
     ) {
         val activity =
             activityBinding?.activity ?: return postError(result, "No activity available")
+        if (!screenGuard.acquire("A picker")) {
+            return postError(result, "${screenGuard.openScreen} is already presented")
+        }
         pendingResult = result
         pendingProperties = call.argList<String>("properties")?.toSet() ?: emptySet()
-        postLaunch(result, onFailure = { pendingResult = null }) {
+        postLaunch(
+            result,
+            onFailure = {
+                pendingResult = null
+                screenGuard.release()
+            },
+        ) {
             val intent =
                 Intent(Intent.ACTION_PICK).apply {
                     type = ContactsContract.Contacts.CONTENT_TYPE
@@ -64,6 +75,7 @@ class ShowPickerImpl(
         val result = pendingResult ?: return
         val properties = pendingProperties
         pendingResult = null
+        screenGuard.release()
         pendingProperties = emptySet()
         if (resultCode != Activity.RESULT_OK || data?.data == null) return postResult(result, null)
         val pickedUri = data.data!!

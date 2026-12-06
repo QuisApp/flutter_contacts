@@ -2,6 +2,7 @@ package co.quis.flutter_contacts.native
 
 import android.content.Context
 import co.quis.flutter_contacts.common.MappedHandler
+import co.quis.flutter_contacts.common.ScreenGuard
 import co.quis.flutter_contacts.native.impl.ShowCreatorImpl
 import co.quis.flutter_contacts.native.impl.ShowEditorImpl
 import co.quis.flutter_contacts.native.impl.ShowPickerImpl
@@ -14,11 +15,12 @@ class NativeHandler(
     private val context: Context,
     private val executor: ExecutorService,
     private var activityBinding: ActivityPluginBinding?,
+    screenGuard: ScreenGuard,
 ) : MappedHandler() {
     private val showViewerImpl = ShowViewerImpl(context, executor, activityBinding)
-    private val showPickerImpl = ShowPickerImpl(context, executor)
-    private val showEditorImpl = ShowEditorImpl(context, executor)
-    private val showCreatorImpl = ShowCreatorImpl(context, executor)
+    private val showPickerImpl = ShowPickerImpl(context, executor, screenGuard)
+    private val showEditorImpl = ShowEditorImpl(context, executor, screenGuard)
+    private val showCreatorImpl = ShowCreatorImpl(context, executor, screenGuard)
 
     override val handlers =
         mapOf(

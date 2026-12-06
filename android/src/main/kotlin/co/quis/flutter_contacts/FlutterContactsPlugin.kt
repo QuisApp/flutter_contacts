@@ -4,6 +4,7 @@ import android.content.Context
 import co.quis.flutter_contacts.accounts.AccountsHandler
 import co.quis.flutter_contacts.blockednumbers.BlockedNumbersHandler
 import co.quis.flutter_contacts.common.Handler
+import co.quis.flutter_contacts.common.ScreenGuard
 import co.quis.flutter_contacts.crud.CrudHandler
 import co.quis.flutter_contacts.groups.GroupsHandler
 import co.quis.flutter_contacts.listeners.ListenerPlugin
@@ -55,8 +56,9 @@ class FlutterContactsPlugin :
         accountsHandler = AccountsHandler(context, executor)
         groupsHandler = GroupsHandler(context, executor, writeExecutor)
         permissionsHandler = PermissionsHandler(context, executor, null)
-        nativeHandler = NativeHandler(context, executor, null)
-        ringtoneHandler = RingtoneHandler(context, executor)
+        val screenGuard = ScreenGuard()
+        nativeHandler = NativeHandler(context, executor, null, screenGuard)
+        ringtoneHandler = RingtoneHandler(context, executor, screenGuard)
         profileHandler = ProfileHandler(context, executor)
         blockedNumbersHandler = BlockedNumbersHandler(context, executor)
         simHandler = SimHandler(context, executor)
