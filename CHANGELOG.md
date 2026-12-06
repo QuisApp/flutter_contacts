@@ -1,3 +1,14 @@
+## 2.6.4
+
+- More reliable Android: native editor results, profile, ringtones, photos,
+  permissions and large accounts on Android 11 and older.
+- Contacts linked across accounts now work everywhere on iOS/macOS, including
+  groups.
+- `groups.create()` on iOS/macOS always returns the new group.
+- More accurate detailed listener on Android.
+- **Behavior change:** `blockedNumbers.isAvailable()` (Android) and the iOS
+  detailed listener without access now report what's really available.
+
 ## 2.6.3
 
 - More reliable native screens: Android no longer crashes when one can't open,
