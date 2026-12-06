@@ -45,7 +45,7 @@ class PickImpl(
             activityBinding?.activity ?: return postError(result, "No activity available")
         val type = call.argument<String>("type")!!
         pendingResult = result
-        mainHandler.post {
+        postLaunch(result, onFailure = { pendingResult = null }) {
             val intent =
                 Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
                     putExtra(

@@ -20,7 +20,7 @@ class OpenDefaultAppSettingsImpl(
             Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-        mainHandler.post {
+        postLaunch(result) {
             context.startActivity(intent)
             postResult(result, null)
         }

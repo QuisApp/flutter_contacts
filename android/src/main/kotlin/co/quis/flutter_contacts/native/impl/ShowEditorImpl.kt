@@ -47,7 +47,7 @@ class ShowEditorImpl(
         val activity =
             activityBinding?.activity ?: return postError(result, "No activity available")
         pendingResult = result
-        mainHandler.post {
+        postLaunch(result, onFailure = { pendingResult = null }) {
             activity.startActivityForResult(Intent(Intent.ACTION_EDIT, uri), requestCode)
         }
     }
@@ -59,7 +59,9 @@ class ShowEditorImpl(
         val result = pendingResult ?: return
         pendingResult = null
         if (resultCode == Activity.RESULT_OK && data?.data != null) {
-            val contactId = ContentUris.parseId(data.data!!).toString()
+            val contactId =
+                runCatching { ContentUris.parseId(data.data!!) }.getOrNull()?.takeIf { it > 0 }?.toString()
+                    ?: return postError(result, "Unexpected contact URI: ${data.data}")
             postResult(result, contactId)
         } else {
             postResult(result, null)

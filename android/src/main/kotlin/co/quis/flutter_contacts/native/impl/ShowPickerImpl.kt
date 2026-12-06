@@ -48,7 +48,7 @@ class ShowPickerImpl(
             activityBinding?.activity ?: return postError(result, "No activity available")
         pendingResult = result
         pendingProperties = call.argList<String>("properties")?.toSet() ?: emptySet()
-        mainHandler.post {
+        postLaunch(result, onFailure = { pendingResult = null }) {
             val intent =
                 Intent(Intent.ACTION_PICK).apply {
                     type = ContactsContract.Contacts.CONTENT_TYPE
@@ -67,7 +67,9 @@ class ShowPickerImpl(
         pendingProperties = emptySet()
         if (resultCode != Activity.RESULT_OK || data?.data == null) return postResult(result, null)
         val pickedUri = data.data!!
-        val contactId = ContentUris.parseId(pickedUri).toString()
+        val contactId =
+            runCatching { ContentUris.parseId(pickedUri) }.getOrNull()?.takeIf { it > 0 }?.toString()
+                ?: return postError(result, "Unexpected contact URI: $pickedUri")
         executor.execute {
             // Empty properties: read displayName via the picker's temporary URI grant; no
             // READ_CONTACTS needed. Non-empty properties: full projection requires READ_CONTACTS.

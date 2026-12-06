@@ -28,7 +28,7 @@ class ShowViewerImpl(
             contactId.toLongOrNull()?.let { ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, it) }
                 ?: return postError(result, "Invalid contactId")
         val activity = activityBinding?.activity ?: return postError(result, "No activity")
-        mainHandler.post {
+        postLaunch(result) {
             activity.startActivity(Intent(Intent.ACTION_VIEW, uri))
             postResult(result, null)
         }

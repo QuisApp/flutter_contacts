@@ -90,7 +90,15 @@ class ShowCreatorImpl(
             activityBinding?.activity ?: return postError(result, "No activity available")
         pendingResult = result
         pendingPhoto = contact?.photo?.let { it.fullSize ?: it.thumbnail }
-        mainHandler.post { activity.startActivityForResult(intent, requestCode) }
+        postLaunch(
+            result,
+            onFailure = {
+                pendingResult = null
+                pendingPhoto = null
+            },
+        ) {
+            activity.startActivityForResult(intent, requestCode)
+        }
     }
 
     private fun handleResult(
@@ -102,7 +110,9 @@ class ShowCreatorImpl(
         val photo = pendingPhoto
         pendingPhoto = null
         if (resultCode == Activity.RESULT_OK && data?.data != null) {
-            val contactId = ContentUris.parseId(data.data!!).toString()
+            val contactId =
+                runCatching { ContentUris.parseId(data.data!!) }.getOrNull()?.takeIf { it > 0 }?.toString()
+                    ?: return postError(result, "Unexpected contact URI: ${data.data}")
             executor.execute {
                 runCatching { applyPhotoIfMissing(contactId, photo) }
                 postResult(result, contactId)

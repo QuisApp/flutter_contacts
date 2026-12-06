@@ -22,7 +22,7 @@ class OpenSettingsImpl(
                 data = Uri.fromParts("package", context.packageName, null)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-        mainHandler.post {
+        postLaunch(result) {
             context.startActivity(intent)
             postResult(result, null)
         }
