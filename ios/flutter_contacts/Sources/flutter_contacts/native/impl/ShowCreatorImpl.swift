@@ -34,6 +34,7 @@ enum ShowCreatorImpl {
             creatorDelegate = delegate
             let navController = UINavigationController(rootViewController: vc)
             navController.modalPresentationStyle = .pageSheet
+            navController.presentationController?.delegate = delegate
             rootVC.present(navController, animated: true)
         }
     }
@@ -45,10 +46,15 @@ enum ShowCreatorImpl {
     }
 }
 
-private class CreatorDelegate: NSObject, CNContactViewControllerDelegate {
+private class CreatorDelegate: NSObject, CNContactViewControllerDelegate, UIAdaptivePresentationControllerDelegate {
     func contactViewController(_ viewController: CNContactViewController, didCompleteWith contact: CNContact?) {
         viewController.dismiss(animated: true) {
             ShowCreatorImpl.completeWithResult(contact?.identifier)
         }
+    }
+
+    /// Swiping the sheet down calls neither the method above nor any button.
+    func presentationControllerDidDismiss(_: UIPresentationController) {
+        ShowCreatorImpl.completeWithResult(nil)
     }
 }

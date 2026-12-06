@@ -54,6 +54,7 @@ enum ShowEditorImpl {
             editorDelegate = delegate
             closeHandler = handler
             navController.modalPresentationStyle = .pageSheet
+            navController.presentationController?.delegate = delegate
             rootVC.present(navController, animated: true) {
                 observeDeletion(of: contactId, in: navController)
             }
@@ -105,11 +106,16 @@ enum ShowEditorImpl {
     }
 }
 
-private class EditorDelegate: NSObject, CNContactViewControllerDelegate {
+private class EditorDelegate: NSObject, CNContactViewControllerDelegate, UIAdaptivePresentationControllerDelegate {
     func contactViewController(_ viewController: CNContactViewController, didCompleteWith contact: CNContact?) {
         viewController.dismiss(animated: true) {
             ShowEditorImpl.completeWithResult(contact?.identifier)
         }
+    }
+
+    /// Swiping the sheet down calls neither the method above nor the Done button.
+    func presentationControllerDidDismiss(_: UIPresentationController) {
+        ShowEditorImpl.completeWithResult(nil)
     }
 }
 
