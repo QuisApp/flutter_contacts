@@ -1,3 +1,12 @@
+## 2.6.3
+
+- More reliable native screens: Android no longer crashes when one can't open,
+  and iOS answers when a sheet is swiped down or opened over another.
+- Faster `createAll()` on Android while contacts are syncing.
+- Fix `getAll(limit: 0)` on iOS/macOS.
+- **Behavior change:** native screens throw when they can't open or one is
+  already open.
+
 ## 2.6.2
 
 - Fix parallel writes on one contact: Android duplicated or lost rows, iOS/macOS
