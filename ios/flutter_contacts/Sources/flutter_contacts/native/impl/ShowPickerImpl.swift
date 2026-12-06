@@ -10,16 +10,18 @@ enum ShowPickerImpl {
     private static var enableIosNotes = false
 
     static func handle(call: FlutterMethodCall, result: @escaping FlutterResult) {
-        pendingResult = result
-        requestedProperties = Set(call.argList("properties") as [String]? ?? [])
-        enableIosNotes = call.arg("enableIosNotes", default: false)
-
         DispatchQueue.main.async {
-            guard let rootVC = ViewControllerUtils.rootViewController() else {
-                result(HandlerHelpers.makeError("No view controller available"))
-                pendingResult = nil
-                return
+            // One picker at a time: a second call would strand the first caller's Future and
+            // release the delegate the picker on screen holds weakly.
+            guard pendingResult == nil else {
+                return result(HandlerHelpers.makeError("A picker is already presented"))
             }
+            guard let rootVC = ViewControllerUtils.rootViewController() else {
+                return result(HandlerHelpers.makeError("No view controller available"))
+            }
+            pendingResult = result
+            requestedProperties = Set(call.argList("properties") as [String]? ?? [])
+            enableIosNotes = call.arg("enableIosNotes", default: false)
 
             let picker = CNContactPickerViewController()
             let delegate = PickerDelegate()
