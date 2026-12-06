@@ -58,4 +58,17 @@ class ShowEditorImplTest {
 
         verify { result.error("flutter_contacts_error", "A picker is already presented", null) }
     }
+
+    @Test
+    fun aContactIdBelowOneIsRefused() {
+        val executor = mockk<ExecutorService>()
+        every { executor.execute(any()) } answers { firstArg<Runnable>().run() }
+        val editor = ShowEditorImpl(RuntimeEnvironment.getApplication(), executor, ScreenGuard())
+        val result = mockk<MethodChannel.Result>(relaxed = true)
+
+        editor.handle(MethodCall("showEditor", mapOf("contactId" to "0")), result)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        verify { result.error("flutter_contacts_error", "Invalid contactId", null) }
+    }
 }

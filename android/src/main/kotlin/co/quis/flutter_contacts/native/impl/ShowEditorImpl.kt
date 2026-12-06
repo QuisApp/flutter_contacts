@@ -42,7 +42,7 @@ class ShowEditorImpl(
     ) {
         val contactId = call.argument<String>("contactId")!!
         val uri =
-            contactId.toLongOrNull()?.let {
+            contactId.toLongOrNull()?.takeIf { it > 0 }?.let {
                 ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, it)
             }
                 ?: return postError(result, "Invalid contactId")
