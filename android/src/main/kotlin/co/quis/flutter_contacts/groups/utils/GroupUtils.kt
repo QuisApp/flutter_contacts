@@ -262,7 +262,6 @@ object GroupUtils {
                             Data.MIMETYPE,
                             GroupMembership.CONTENT_ITEM_TYPE,
                         ).withValue(GroupMembership.GROUP_ROW_ID, groupId)
-                        .withYieldAllowed(true)
                         .build(),
                 )
             }
