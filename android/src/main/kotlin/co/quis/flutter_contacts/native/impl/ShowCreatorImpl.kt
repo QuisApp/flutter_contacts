@@ -9,6 +9,7 @@ import android.provider.ContactsContract
 import android.provider.ContactsContract.Contacts
 import android.provider.ContactsContract.Intents.Insert
 import co.quis.flutter_contacts.common.BaseHandler
+import co.quis.flutter_contacts.common.ScreenGuard
 import co.quis.flutter_contacts.common.argMap
 import co.quis.flutter_contacts.crud.models.JsonHelpers
 import co.quis.flutter_contacts.crud.models.contact.Contact
@@ -24,6 +25,7 @@ import java.util.concurrent.ExecutorService
 class ShowCreatorImpl(
     context: Context,
     executor: ExecutorService,
+    private val screenGuard: ScreenGuard,
 ) : BaseHandler(context, executor) {
     private var activityBinding: ActivityPluginBinding? = null
     private var pendingResult: MethodChannel.Result? = null
@@ -88,9 +90,21 @@ class ShowCreatorImpl(
         }
         val activity =
             activityBinding?.activity ?: return postError(result, "No activity available")
+        if (!screenGuard.acquire("A creator")) {
+            return postError(result, "${screenGuard.openScreen} is already presented")
+        }
         pendingResult = result
         pendingPhoto = contact?.photo?.let { it.fullSize ?: it.thumbnail }
-        mainHandler.post { activity.startActivityForResult(intent, requestCode) }
+        postLaunch(
+            result,
+            onFailure = {
+                pendingResult = null
+                pendingPhoto = null
+                screenGuard.release()
+            },
+        ) {
+            activity.startActivityForResult(intent, requestCode)
+        }
     }
 
     private fun handleResult(
@@ -99,10 +113,13 @@ class ShowCreatorImpl(
     ) {
         val result = pendingResult ?: return
         pendingResult = null
+        screenGuard.release()
         val photo = pendingPhoto
         pendingPhoto = null
         if (resultCode == Activity.RESULT_OK && data?.data != null) {
-            val contactId = ContentUris.parseId(data.data!!).toString()
+            val contactId =
+                runCatching { ContentUris.parseId(data.data!!) }.getOrNull()?.takeIf { it > 0 }?.toString()
+                    ?: return postError(result, "Unexpected contact URI: ${data.data}")
             executor.execute {
                 runCatching { applyPhotoIfMissing(contactId, photo) }
                 postResult(result, contactId)

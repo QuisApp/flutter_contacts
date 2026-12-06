@@ -2,6 +2,7 @@ package co.quis.flutter_contacts.ringtones
 
 import android.content.Context
 import co.quis.flutter_contacts.common.MappedHandler
+import co.quis.flutter_contacts.common.ScreenGuard
 import co.quis.flutter_contacts.ringtones.impl.GetAllImpl
 import co.quis.flutter_contacts.ringtones.impl.GetDefaultUriImpl
 import co.quis.flutter_contacts.ringtones.impl.GetImpl
@@ -18,10 +19,11 @@ import java.util.concurrent.ExecutorService
 class RingtoneHandler(
     private val context: Context,
     private val executor: ExecutorService,
+    screenGuard: ScreenGuard,
 ) : MappedHandler() {
     private val getImpl = GetImpl(context, executor)
     private val getAllImpl = GetAllImpl(context, executor)
-    private val pickImpl = PickImpl(context, executor)
+    private val pickImpl = PickImpl(context, executor, screenGuard)
     private val getDefaultUriImpl = GetDefaultUriImpl(context, executor)
     private val setDefaultUriImpl = SetDefaultUriImpl(context, executor)
     private val playImpl = PlayImpl(context, executor)

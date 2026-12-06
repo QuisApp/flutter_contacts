@@ -7,6 +7,7 @@ import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import co.quis.flutter_contacts.common.BaseHandler
+import co.quis.flutter_contacts.common.ScreenGuard
 import co.quis.flutter_contacts.common.argString
 import co.quis.flutter_contacts.ringtones.handlers.RingtoneUtils
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -17,6 +18,7 @@ import java.util.concurrent.ExecutorService
 class PickImpl(
     context: Context,
     executor: ExecutorService,
+    private val screenGuard: ScreenGuard,
 ) : BaseHandler(context, executor) {
     private var activityBinding: ActivityPluginBinding? = null
     private var pendingResult: MethodChannel.Result? = null
@@ -44,8 +46,17 @@ class PickImpl(
         val activity =
             activityBinding?.activity ?: return postError(result, "No activity available")
         val type = call.argument<String>("type")!!
+        if (!screenGuard.acquire("A ringtone picker")) {
+            return postError(result, "${screenGuard.openScreen} is already presented")
+        }
         pendingResult = result
-        mainHandler.post {
+        postLaunch(
+            result,
+            onFailure = {
+                pendingResult = null
+                screenGuard.release()
+            },
+        ) {
             val intent =
                 Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
                     putExtra(
@@ -69,6 +80,7 @@ class PickImpl(
     ) {
         val result = pendingResult ?: return
         pendingResult = null
+        screenGuard.release()
         if (resultCode == Activity.RESULT_OK && data != null) {
             val uri =
                 if (Build.VERSION.SDK_INT >= 33) {

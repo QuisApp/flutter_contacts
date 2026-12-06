@@ -22,7 +22,7 @@ enum ShowCreatorImpl {
         pendingResult = result
 
         DispatchQueue.main.async {
-            guard let rootVC = ViewControllerUtils.rootViewController() else {
+            guard let presenter = ViewControllerUtils.presenter() else {
                 result(HandlerHelpers.makeError("No view controller available"))
                 pendingResult = nil
                 return
@@ -34,7 +34,12 @@ enum ShowCreatorImpl {
             creatorDelegate = delegate
             let navController = UINavigationController(rootViewController: vc)
             navController.modalPresentationStyle = .pageSheet
-            rootVC.present(navController, animated: true)
+            navController.presentationController?.delegate = delegate
+            presenter.present(navController, animated: true)
+            // UIKit refuses a presentation without saying so; don't leave the call waiting.
+            if navController.presentingViewController == nil {
+                completeWithResult(HandlerHelpers.makeError("Could not present the creator"))
+            }
         }
     }
 
@@ -45,10 +50,15 @@ enum ShowCreatorImpl {
     }
 }
 
-private class CreatorDelegate: NSObject, CNContactViewControllerDelegate {
+private class CreatorDelegate: NSObject, CNContactViewControllerDelegate, UIAdaptivePresentationControllerDelegate {
     func contactViewController(_ viewController: CNContactViewController, didCompleteWith contact: CNContact?) {
         viewController.dismiss(animated: true) {
             ShowCreatorImpl.completeWithResult(contact?.identifier)
         }
+    }
+
+    /// Swiping the sheet down calls neither the method above nor any button.
+    func presentationControllerDidDismiss(_: UIPresentationController) {
+        ShowCreatorImpl.completeWithResult(nil)
     }
 }

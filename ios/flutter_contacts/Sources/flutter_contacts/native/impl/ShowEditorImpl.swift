@@ -35,7 +35,7 @@ enum ShowEditorImpl {
         pendingResult = result
 
         DispatchQueue.main.async {
-            guard let rootVC = ViewControllerUtils.rootViewController() else {
+            guard let presenter = ViewControllerUtils.presenter() else {
                 result(HandlerHelpers.makeError("No view controller available"))
                 pendingResult = nil
                 return
@@ -54,8 +54,13 @@ enum ShowEditorImpl {
             editorDelegate = delegate
             closeHandler = handler
             navController.modalPresentationStyle = .pageSheet
-            rootVC.present(navController, animated: true) {
+            navController.presentationController?.delegate = delegate
+            presenter.present(navController, animated: true) {
                 observeDeletion(of: contactId, in: navController)
+            }
+            // UIKit refuses a presentation without saying so; don't leave the call waiting.
+            if navController.presentingViewController == nil {
+                completeWithResult(HandlerHelpers.makeError("Could not present the editor"))
             }
         }
     }
@@ -76,8 +81,15 @@ enum ShowEditorImpl {
             // An existence check, so fetch the identifier rather than every key
             // needed to render a contact card.
             let keys = [CNContactIdentifierKey as CNKeyDescriptor]
-            let contact = try? CNContactStore().unifiedContact(withIdentifier: contactId, keysToFetch: keys)
-            guard contact == nil, let navController else { return }
+            let isDeleted: Bool
+            do {
+                _ = try CNContactStore().unifiedContact(withIdentifier: contactId, keysToFetch: keys)
+                isDeleted = false
+            } catch {
+                // Only a missing record means deleted; any other failure keeps the editor open.
+                isDeleted = (error as? CNError)?.code == .recordDoesNotExist
+            }
+            guard isDeleted, let navController else { return }
             // Stop observing before dismissing: `CNContactStoreDidChange` arrives in
             // bursts, and the completion below doesn't run until the dismissal
             // animation ends, so a later notification would dismiss a second time.
@@ -105,11 +117,16 @@ enum ShowEditorImpl {
     }
 }
 
-private class EditorDelegate: NSObject, CNContactViewControllerDelegate {
+private class EditorDelegate: NSObject, CNContactViewControllerDelegate, UIAdaptivePresentationControllerDelegate {
     func contactViewController(_ viewController: CNContactViewController, didCompleteWith contact: CNContact?) {
         viewController.dismiss(animated: true) {
             ShowEditorImpl.completeWithResult(contact?.identifier)
         }
+    }
+
+    /// Swiping the sheet down calls neither the method above nor the Done button.
+    func presentationControllerDidDismiss(_: UIPresentationController) {
+        ShowEditorImpl.completeWithResult(nil)
     }
 }
 

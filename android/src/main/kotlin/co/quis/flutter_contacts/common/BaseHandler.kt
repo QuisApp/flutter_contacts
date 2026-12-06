@@ -51,6 +51,28 @@ abstract class BaseHandler(
         mainHandler.post { result.success(value) }
     }
 
+    /**
+     * Runs [launch] (a startActivity call) on the main thread. A screen that can't be opened (no
+     * app to handle it, or an intent too large) fails the call instead of crashing the app.
+     */
+    protected fun postLaunch(
+        result: MethodChannel.Result,
+        onFailure: () -> Unit = {},
+        launch: () -> Unit,
+    ) {
+        mainHandler.post {
+            runCatching(launch).onFailure { error ->
+                Log.w("FlutterContacts", "Failed to open the system screen", error)
+                onFailure()
+                result.error(
+                    "flutter_contacts_error",
+                    "Failed to open the system screen: ${error.message ?: error.javaClass.simpleName}",
+                    null,
+                )
+            }
+        }
+    }
+
     protected fun postError(
         result: MethodChannel.Result,
         message: String,
