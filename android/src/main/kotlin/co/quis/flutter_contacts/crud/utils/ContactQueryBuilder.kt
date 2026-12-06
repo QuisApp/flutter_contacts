@@ -1,8 +1,8 @@
 package co.quis.flutter_contacts.crud.utils
 
-import android.content.ContentResolver
 import android.provider.ContactsContract.Contacts
 import android.provider.ContactsContract.Data
+import android.provider.ContactsContract.RawContacts
 import co.quis.flutter_contacts.accounts.models.Account
 
 data class QuerySelection(
@@ -17,7 +17,6 @@ object ContactQueryBuilder {
         rawContactIds: List<Long>?,
         account: Account?,
         mimeTypes: Set<String>?,
-        contentResolver: ContentResolver,
     ): QuerySelection {
         val selectionParts = mutableListOf<String>()
         val selectionArgs = mutableListOf<String>()
@@ -41,41 +40,18 @@ object ContactQueryBuilder {
             selectionArgs.addAll(mimeTypes)
         }
 
-        // rawContactIds priority: explicit parameter > account lookup > null
-        val rawContactIdsToUse =
-            when {
-                rawContactIds != null -> {
-                    rawContactIds
-                }
-
-                account != null -> {
-                    if (!contactIds.isNullOrEmpty()) {
-                        AccountUtils.getRawContactIdsForAccountAndContacts(
-                            contentResolver,
-                            account,
-                            contactIds,
-                        )
-                    } else if (contactId != null) {
-                        AccountUtils.getRawContactIdsForAccount(
-                            contentResolver,
-                            account,
-                            contactId,
-                        )
-                    } else {
-                        null
-                    }
-                }
-
-                else -> {
-                    null
-                }
-            }
-
-        if (rawContactIdsToUse != null && rawContactIdsToUse.isNotEmpty()) {
+        // rawContactIds priority: explicit parameter > account > null. The account is matched
+        // with two arguments, not a list of its raw contact ids, which can pass SQLite's limit.
+        if (!rawContactIds.isNullOrEmpty()) {
             selectionParts.add(
-                "${Data.RAW_CONTACT_ID} IN (${rawContactIdsToUse.joinToString(",") { "?" }})",
+                "${Data.RAW_CONTACT_ID} IN (${rawContactIds.joinToString(",") { "?" }})",
             )
-            selectionArgs.addAll(rawContactIdsToUse.map { it.toString() })
+            selectionArgs.addAll(rawContactIds.map { it.toString() })
+        } else if (rawContactIds == null && account != null) {
+            selectionParts.add("${RawContacts.ACCOUNT_TYPE} = ?")
+            selectionParts.add("${RawContacts.ACCOUNT_NAME} = ?")
+            selectionArgs.add(account.type)
+            selectionArgs.add(account.name)
         }
 
         return QuerySelection(
