@@ -27,11 +27,11 @@ data class Photo(
         fun fromCursor(
             cursor: Cursor,
             existingPhoto: Photo? = null,
-        ): Photo =
-            Photo(
-                thumbnail = cursor.getBlobOrNull(PhotoData.PHOTO),
-                fullSize = existingPhoto?.fullSize,
-            )
+        ): Photo? {
+            // A photo row without bytes (e.g. left by "Remove photo") is not a photo.
+            val thumbnail = cursor.getBlobOrNull(PhotoData.PHOTO)?.takeIf { it.isNotEmpty() } ?: return existingPhoto
+            return Photo(thumbnail = thumbnail, fullSize = existingPhoto?.fullSize)
+        }
 
         fun loadFullSize(
             contentResolver: ContentResolver,

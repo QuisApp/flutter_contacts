@@ -5,6 +5,7 @@ import android.database.MatrixCursor
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -23,5 +24,13 @@ class PhotoTest {
             MatrixCursor(arrayOf("data15")).apply { addRow(arrayOf(thumbnail)) }
 
         assertArrayEquals(thumbnail, Photo.loadFullSize(contentResolver, "1")?.fullSize)
+    }
+
+    @Test
+    fun aPhotoRowWithoutBytesIsNoPhoto() {
+        val cursor = MatrixCursor(arrayOf("data15")).apply { addRow(arrayOf<Any?>(null)) }
+        cursor.moveToFirst()
+
+        assertNull(Photo.fromCursor(cursor))
     }
 }
