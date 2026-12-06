@@ -23,15 +23,19 @@ class PlayImpl(
         val uri = Uri.parse(ringtoneUri)
         val ringtone = RingtoneManager.getRingtone(context, uri)
         if (ringtone != null) {
-            currentRingtone?.stop()
-            currentRingtone = ringtone
-            ringtone.play()
+            // play() and stop() run on different pool threads.
+            synchronized(this) {
+                currentRingtone?.stop()
+                currentRingtone = ringtone
+                ringtone.play()
+            }
             postResult(result, null)
         } else {
             postError(result, "Failed to load ringtone")
         }
     }
 
+    @Synchronized
     fun stop() {
         currentRingtone?.stop()
         currentRingtone = null

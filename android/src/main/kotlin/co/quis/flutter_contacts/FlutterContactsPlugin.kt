@@ -83,6 +83,7 @@ class FlutterContactsPlugin :
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel.setMethodCallHandler(null)
         listenerPlugin.onDetachedFromEngine(binding)
+        ringtoneHandler.stopPlayback()
         executor.shutdown()
         writeExecutor.shutdown()
     }

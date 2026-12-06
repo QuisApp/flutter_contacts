@@ -41,4 +41,6 @@ class RingtoneHandler(
     fun setActivityBinding(binding: ActivityPluginBinding?) {
         pickImpl.setActivityBinding(binding)
     }
+
+    fun stopPlayback() = playImpl.stop()
 }
