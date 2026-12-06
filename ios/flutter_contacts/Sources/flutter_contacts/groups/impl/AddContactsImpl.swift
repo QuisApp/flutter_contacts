@@ -13,13 +13,9 @@ enum AddContactsImpl {
             guard let group = groups.first else {
                 throw HandlerHelpers.nsError("Group not found")
             }
-            let contactPredicate = CNContact.predicateForContacts(withIdentifiers: contactIds)
-            let keys: [CNKeyDescriptor] = [CNContactIdentifierKey as CNKeyDescriptor]
-            let contacts = try store.unifiedContacts(matching: contactPredicate, keysToFetch: keys)
             let saveRequest = CNSaveRequest()
-            for contact in contacts {
-                let mutableContact = contact.mutableCopy() as! CNMutableContact
-                saveRequest.addMember(mutableContact, to: group)
+            for card in try GroupUtils.memberCards(contactIds: contactIds, group: group, store: store) {
+                saveRequest.addMember(card, to: group)
             }
             try store.execute(saveRequest)
             return nil

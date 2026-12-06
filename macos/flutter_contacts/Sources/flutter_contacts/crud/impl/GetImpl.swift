@@ -28,7 +28,8 @@ enum GetImpl {
                     let containerPredicate = CNContact.predicateForContactsInContainer(withIdentifier: containerId)
                     let identifierKeys: [CNKeyDescriptor] = [CNContactIdentifierKey as CNKeyDescriptor]
                     let containerContacts = try store.unifiedContacts(matching: containerPredicate, keysToFetch: identifierKeys)
-                    guard containerContacts.contains(where: { $0.identifier == id }) else {
+                    // The fetched identifier: `id` may be the one of a single card of a linked contact.
+                    guard containerContacts.contains(where: { $0.identifier == contact.identifier }) else {
                         return nil
                     }
                 }
