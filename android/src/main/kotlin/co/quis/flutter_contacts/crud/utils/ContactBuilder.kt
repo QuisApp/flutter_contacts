@@ -219,11 +219,10 @@ object ContactBuilder {
             oldValue: String?,
             column: String,
         ) {
+            // A value that was fetched and is now null is cleared.
             if (property in properties && newValue != oldValue) {
-                newValue?.let {
-                    updateOp.withValue(column, it)
-                    needsUpdate = true
-                }
+                updateOp.withValue(column, newValue)
+                needsUpdate = true
             }
         }
 
