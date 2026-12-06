@@ -32,12 +32,7 @@ class CreateImpl(
             Account.fromJson(call.argMap("account"))
                 ?: AccountUtils.getDefaultAccount(context.contentResolver)
 
-        val ops =
-            ContactBuilder.buildCreateOperations(
-                contact,
-                account,
-                shouldAddYield = BatchHelper::shouldYieldAtOperationIndex,
-            )
+        val ops = ContactBuilder.buildCreateOperationsForBatch(contact, account)
         val results = BatchHelper.applyWithBackReferences(context.contentResolver, AUTHORITY, ops)
 
         // Batch operation returns RawContact URI only. Need to lookup Contact ID because it's
