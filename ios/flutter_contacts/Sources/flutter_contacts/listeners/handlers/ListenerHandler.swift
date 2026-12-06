@@ -10,6 +10,10 @@ class ListenerHandler: NSObject, FlutterStreamHandler {
     }
 
     func onListen(withArguments _: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
+        // A detailed listener reads the store, which without access would raise the prompt and block.
+        if isDetailed, !Permissions.hasReadPermission() {
+            return FlutterError(code: "permission_denied", message: "Contacts permission is required", details: nil)
+        }
         state?.reset()
         let newState = ListenerState(isDetailed: isDetailed, eventSink: events)
         newState.registerObserver()
