@@ -2,7 +2,8 @@ import Cocoa
 import FlutterMacOS
 
 public class FlutterContactsPlugin: NSObject, FlutterPlugin {
-    private lazy var handlers: [String: HandlerProtocol] = [
+    // Not lazy: calls arrive on several queues at once, and a lazy var isn't thread-safe.
+    private let handlers: [String: HandlerProtocol] = [
         "crud": CrudHandler(),
         "accounts": AccountsHandler(),
         "groups": GroupsHandler(),
