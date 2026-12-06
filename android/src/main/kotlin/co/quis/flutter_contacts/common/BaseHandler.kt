@@ -27,13 +27,20 @@ abstract class BaseHandler(
                     mainHandler.post {
                         result.error(
                             if (error is SecurityException) securityErrorCode else "flutter_contacts_error",
-                            "Failed to handle ${call.method}: ${error.message ?: error.javaClass.simpleName}",
+                            "Failed to handle ${call.method}: ${describe(error)}",
                             null,
                         )
                     }
                 }
         }
     }
+
+    private fun describe(error: Throwable): String =
+        if (generateSequence(error) { it.cause }.any { it is OutOfMemoryError }) {
+            "out of memory. Request fewer properties, or fetch the contacts in chunks (ContactFilter.ids)"
+        } else {
+            error.message ?: error.javaClass.simpleName
+        }
 
     /**
      * Implement this method to handle the actual method call logic. Results should be posted to the
