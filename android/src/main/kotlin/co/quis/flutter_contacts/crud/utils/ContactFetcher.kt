@@ -109,6 +109,7 @@ object ContactFetcher {
         properties: Set<String>,
         projection: List<String>,
         mimeTypes: Set<String>,
+        dataUri: Uri,
     ): MutableMap<String, MutableContact> {
         val partialContacts = mutableMapOf<String, MutableContact>()
         val selection =
@@ -121,7 +122,7 @@ object ContactFetcher {
                 contentResolver,
             )
         contentResolver.queryAndProcess(
-            Data.CONTENT_URI,
+            dataUri,
             projection = projection.toTypedArray(),
             selection = selection.selection,
             selectionArgs = selection.selectionArgs,
@@ -146,6 +147,7 @@ object ContactFetcher {
         projection: List<String>,
         mimeTypes: Set<String>,
         contactsMap: MutableMap<String, MutableContact>,
+        dataUri: Uri = Data.CONTENT_URI,
     ) {
         val groups = splitMimeTypes(mimeTypes)
         if (groups.isEmpty()) return
@@ -161,6 +163,7 @@ object ContactFetcher {
                     properties = properties,
                     projection = projection,
                     mimeTypes = groups.first(),
+                    dataUri = dataUri,
                 ),
             )
             return
@@ -179,6 +182,7 @@ object ContactFetcher {
                             properties = properties,
                             projection = projection,
                             mimeTypes = group,
+                            dataUri = dataUri,
                         )
                     },
                 )
@@ -443,7 +447,7 @@ object ContactFetcher {
 
         profileContactId ?: return null
 
-        // Fetch profile contact data
+        // The profile lives in its own database, reached only through the profile URIs.
         if (dataMimeTypes.isNotEmpty() && !loadPhotoThumbnailViaContacts) {
             queryDataForSelection(
                 contentResolver = contentResolver,
@@ -455,14 +459,16 @@ object ContactFetcher {
                 projection = projection,
                 mimeTypes = dataMimeTypes,
                 contactsMap = contactsMap,
+                dataUri = Uri.withAppendedPath(profileUri, Contacts.Data.CONTENT_DIRECTORY),
             )
         }
 
         val contactData = contactsMap[profileContactId!!] ?: return null
+        val rawContactsUri = ContactsContract.Profile.CONTENT_RAW_CONTACTS_URI
         contactData.accounts =
-            AccountUtils.getAccountsForContact(contentResolver, profileContactId!!)
+            AccountUtils.getAccountsForContact(contentResolver, profileContactId!!, rawContactsUri)
         if (properties.contains("identifiers")) {
-            fetchRawContactIdentifiers(contentResolver, listOf(profileContactId!!), contactsMap)
+            fetchRawContactIdentifiers(contentResolver, listOf(profileContactId!!), contactsMap, rawContactsUri)
         }
         return contactData.toContact(properties, contentResolver)
     }
@@ -522,10 +528,11 @@ object ContactFetcher {
         contentResolver: ContentResolver,
         contactIds: List<String>,
         contactsMap: MutableMap<String, MutableContact>,
+        rawContactsUri: Uri = RawContacts.CONTENT_URI,
     ) {
         if (contactIds.isEmpty()) return
         contentResolver.queryAndProcess(
-            RawContacts.CONTENT_URI,
+            rawContactsUri,
             projection =
                 arrayOf(
                     RawContacts.CONTACT_ID,

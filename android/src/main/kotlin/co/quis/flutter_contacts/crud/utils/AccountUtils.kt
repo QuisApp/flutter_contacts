@@ -1,6 +1,7 @@
 package co.quis.flutter_contacts.crud.utils
 
 import android.content.ContentResolver
+import android.net.Uri
 import android.os.Build
 import android.provider.ContactsContract.RawContacts
 import android.provider.ContactsContract.Settings
@@ -214,9 +215,10 @@ object AccountUtils {
     fun getAccountsForContact(
         contentResolver: ContentResolver,
         contactId: String,
+        rawContactsUri: Uri = RawContacts.CONTENT_URI,
     ): List<Map<String, String>> =
         contentResolver.queryAndProcess(
-            RawContacts.CONTENT_URI,
+            rawContactsUri,
             projection = arrayOf(RawContacts.ACCOUNT_TYPE, RawContacts.ACCOUNT_NAME),
             selection =
                 "${RawContacts.CONTACT_ID} = ? AND ${RawContacts.ACCOUNT_TYPE} IS NOT NULL AND ${RawContacts.ACCOUNT_NAME} IS NOT NULL",

@@ -57,7 +57,11 @@ class ShowCreatorImpl(
                 ?.let { JsonHelpers.toStringKeyMap(it) }
                 ?.let(Contact::fromJson)
         val intent =
-            Intent(Intent.ACTION_INSERT).apply { type = ContactsContract.Contacts.CONTENT_TYPE }
+            Intent(Intent.ACTION_INSERT).apply {
+                type = ContactsContract.Contacts.CONTENT_TYPE
+                // Without it the AOSP editor shows its own contact card after SAVE and answers canceled.
+                putExtra("finishActivityOnSaveCompleted", true)
+            }
         contact?.let {
             val dataList = ContactBuilder.buildInsertDataForIntent(it)
 

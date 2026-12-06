@@ -27,7 +27,10 @@ class GetImpl(
             } else {
                 null
             }
-        val type = if (withMetadata) RingtoneUtils.getRingtoneType(context, uri) else null
-        postResult(result, RingtoneUtils.buildRingtoneInfo(context, uri, title, type, withMetadata))
+        // A default URI (content://settings/system/…) points to a sound: read that sound's metadata.
+        val defaultType = RingtoneManager.getDefaultType(uri)
+        val mediaUri = if (defaultType != -1) RingtoneManager.getActualDefaultRingtoneUri(context, defaultType) else uri
+        val type = if (withMetadata && mediaUri != null) RingtoneUtils.getRingtoneType(context, mediaUri) else null
+        postResult(result, RingtoneUtils.buildRingtoneInfo(context, uri, title, type, withMetadata, mediaUri))
     }
 }

@@ -2,7 +2,6 @@ package co.quis.flutter_contacts.ringtones.impl
 
 import android.content.Context
 import android.media.RingtoneManager
-import android.net.Uri
 import co.quis.flutter_contacts.common.BaseHandler
 import co.quis.flutter_contacts.common.argBool
 import co.quis.flutter_contacts.common.argString
@@ -25,7 +24,8 @@ class GetAllImpl(
         val ringtones = mutableListOf<Map<String, Any?>>()
         ringtoneManager.cursor?.use { cursor ->
             while (cursor.moveToNext()) {
-                val uri = Uri.parse(cursor.getString(RingtoneManager.URI_COLUMN_INDEX))
+                // URI_COLUMN_INDEX holds the collection URI; the ringtone's own URI needs its id.
+                val uri = ringtoneManager.getRingtoneUri(cursor.position) ?: continue
                 val title =
                     if (withMetadata) {
                         cursor.getString(RingtoneManager.TITLE_COLUMN_INDEX)

@@ -2,7 +2,6 @@ package co.quis.flutter_contacts.crud.models.properties
 
 import android.content.ContentResolver
 import android.content.ContentUris
-import android.content.res.AssetFileDescriptor
 import android.database.Cursor
 import android.net.Uri
 import android.provider.ContactsContract.Contacts
@@ -28,11 +27,11 @@ data class Photo(
         fun fromCursor(
             cursor: Cursor,
             existingPhoto: Photo? = null,
-        ): Photo =
-            Photo(
-                thumbnail = cursor.getBlobOrNull(PhotoData.PHOTO),
-                fullSize = existingPhoto?.fullSize,
-            )
+        ): Photo? {
+            // A photo row without bytes (e.g. left by "Remove photo") is not a photo.
+            val thumbnail = cursor.getBlobOrNull(PhotoData.PHOTO)?.takeIf { it.isNotEmpty() } ?: return existingPhoto
+            return Photo(thumbnail = thumbnail, fullSize = existingPhoto?.fullSize)
+        }
 
         fun loadFullSize(
             contentResolver: ContentResolver,
@@ -40,19 +39,11 @@ data class Photo(
             existingPhoto: Photo? = null,
         ): Photo? {
             val contactUri = ContentUris.withAppendedId(Contacts.CONTENT_URI, contactId.toLong())
-            val displayPhotoUri = Uri.withAppendedPath(contactUri, Contacts.Photo.DISPLAY_PHOTO)
-
+            // Falls back to the thumbnail when the photo is too small to have a display-photo file.
             val fullSize =
                 try {
-                    val fd: AssetFileDescriptor? =
-                        contentResolver.openAssetFileDescriptor(displayPhotoUri, "r")
-                    fd?.use { fileDescriptor ->
-                        fileDescriptor.createInputStream().use { inputStream ->
-                            inputStream.readBytes()
-                        }
-                    }
-                } catch (e: java.io.FileNotFoundException) {
-                    // Photo file doesn't exist
+                    Contacts.openContactPhotoInputStream(contentResolver, contactUri, true)?.use { it.readBytes() }
+                } catch (e: java.io.IOException) {
                     null
                 }
 

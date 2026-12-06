@@ -107,13 +107,14 @@ object RingtoneUtils {
         title: String?,
         type: String?,
         withMetadata: Boolean,
+        mediaUri: Uri? = uri,
     ): Map<String, Any?> {
         val info =
             mutableMapOf<String, Any?>(
                 "uri" to uri.toString(),
             )
-        if (withMetadata) {
-            val metadata = getMediaMetadata(context, uri, title, type)
+        if (withMetadata && mediaUri != null) {
+            val metadata = getMediaMetadata(context, mediaUri, title, type)
             if (metadata != null) {
                 // Flatten metadata into main response
                 info.putAll(metadata)

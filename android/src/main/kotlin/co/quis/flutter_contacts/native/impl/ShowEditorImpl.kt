@@ -42,7 +42,7 @@ class ShowEditorImpl(
     ) {
         val contactId = call.argument<String>("contactId")!!
         val uri =
-            contactId.toLongOrNull()?.let {
+            contactId.toLongOrNull()?.takeIf { it > 0 }?.let {
                 ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, it)
             }
                 ?: return postError(result, "Invalid contactId")
@@ -59,7 +59,9 @@ class ShowEditorImpl(
                 screenGuard.release()
             },
         ) {
-            activity.startActivityForResult(Intent(Intent.ACTION_EDIT, uri), requestCode)
+            // Without it the AOSP editor shows its own contact card after SAVE and answers canceled.
+            val intent = Intent(Intent.ACTION_EDIT, uri).putExtra("finishActivityOnSaveCompleted", true)
+            activity.startActivityForResult(intent, requestCode)
         }
     }
 

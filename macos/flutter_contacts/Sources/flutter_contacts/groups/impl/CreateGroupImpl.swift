@@ -16,15 +16,10 @@ enum CreateGroupImpl {
             mutableGroup.name = name
             saveRequest.add(mutableGroup, toContainerWithIdentifier: container?.identifier)
             try store.execute(saveRequest)
-            let containerId = container?.identifier
-            let predicate = containerId != nil ? CNGroup.predicateForGroupsInContainer(withIdentifier: containerId!) : nil
-            let groups = try store.groups(matching: predicate)
-            guard let group = groups.first(where: { $0.name == name }) else {
-                throw HandlerHelpers.nsError("Failed to retrieve created group")
-            }
+            // The saved group carries its new identifier; a lookup by name could find an older group.
             let createdGroup = Group(
-                id: group.identifier,
-                name: group.name,
+                id: mutableGroup.identifier,
+                name: mutableGroup.name,
                 account: container.map(Account.fromContainer),
                 contactCount: 0
             )
