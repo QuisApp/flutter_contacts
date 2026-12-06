@@ -19,6 +19,7 @@ class RequestPermissionImpl(
 ) : BaseHandler(context, executor),
     PluginRegistry.RequestPermissionsResultListener {
     private var pendingResult: MethodChannel.Result? = null
+    private var pendingType = ""
 
     @Suppress("ktlint:standard:property-naming")
     private val REQUEST_CODE = 1001
@@ -52,6 +53,7 @@ class RequestPermissionImpl(
         val activity =
             activityBinding?.activity ?: return postError(result, "No activity available")
         pendingResult = result
+        pendingType = type
         mainHandler.post { ActivityCompat.requestPermissions(activity, permissions, REQUEST_CODE) }
     }
 
@@ -62,30 +64,24 @@ class RequestPermissionImpl(
     ): Boolean {
         if (requestCode != REQUEST_CODE) return false
         val result = pendingResult ?: return false
+        val type = pendingType
         pendingResult = null
 
-        val permissionMap =
-            permissions
-                .mapIndexed { index, permission ->
-                    permission to (grantResults[index] == PackageManager.PERMISSION_GRANTED)
-                }.toMap()
-        val allGranted = permissionMap.values.all { it }
+        // Read the outcome from the system: an interrupted dialog (e.g. HOME) answers with empty arrays.
+        val missing =
+            getPermissionsForType(type).filter {
+                ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
+            }
+        val showsRationale =
+            activityBinding?.activity?.let { activity ->
+                missing.any { ActivityCompat.shouldShowRequestPermissionRationale(activity, it) }
+            } ?: false
         val status =
-            if (allGranted) {
-                "granted"
-            } else {
-                val canRequestAgain =
-                    activityBinding?.activity?.let { activity ->
-                        permissionMap.entries.any {
-                            !it.value &&
-                                ActivityCompat.shouldShowRequestPermissionRationale(
-                                    activity,
-                                    it.key,
-                                )
-                        }
-                    }
-                        ?: false
-                if (canRequestAgain) "denied" else "permanentlyDenied"
+            when {
+                missing.isEmpty() -> "granted"
+                showsRationale -> "denied"
+                missing.any { it !in permissions } -> "notDetermined"
+                else -> "permanentlyDenied"
             }
         postResult(result, status)
         return true
