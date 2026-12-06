@@ -15,7 +15,7 @@ enum ShowViewerImpl {
             return result(HandlerHelpers.makeError(from: error))
         }
         DispatchQueue.main.async {
-            guard let rootVC = ViewControllerUtils.rootViewController() else {
+            guard let presenter = ViewControllerUtils.presenter() else {
                 return result(HandlerHelpers.makeError("No view controller available"))
             }
             let vc = CNContactViewController(for: contact)
@@ -27,7 +27,7 @@ enum ShowViewerImpl {
                 action: #selector(ViewerNavigationController.close)
             )
             navController.modalPresentationStyle = .pageSheet
-            rootVC.present(navController, animated: true)
+            presenter.present(navController, animated: true)
             // UIKit refuses a presentation (e.g. while another sheet is up) without saying so.
             guard navController.presentingViewController != nil else {
                 return result(HandlerHelpers.makeError("Could not present the contact card"))

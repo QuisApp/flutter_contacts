@@ -35,7 +35,7 @@ enum ShowEditorImpl {
         pendingResult = result
 
         DispatchQueue.main.async {
-            guard let rootVC = ViewControllerUtils.rootViewController() else {
+            guard let presenter = ViewControllerUtils.presenter() else {
                 result(HandlerHelpers.makeError("No view controller available"))
                 pendingResult = nil
                 return
@@ -55,8 +55,12 @@ enum ShowEditorImpl {
             closeHandler = handler
             navController.modalPresentationStyle = .pageSheet
             navController.presentationController?.delegate = delegate
-            rootVC.present(navController, animated: true) {
+            presenter.present(navController, animated: true) {
                 observeDeletion(of: contactId, in: navController)
+            }
+            // UIKit refuses a presentation without saying so; don't leave the call waiting.
+            if navController.presentingViewController == nil {
+                completeWithResult(HandlerHelpers.makeError("Could not present the editor"))
             }
         }
     }

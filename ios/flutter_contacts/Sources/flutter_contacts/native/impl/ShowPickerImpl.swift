@@ -16,7 +16,7 @@ enum ShowPickerImpl {
             guard pendingResult == nil else {
                 return result(HandlerHelpers.makeError("A picker is already presented"))
             }
-            guard let rootVC = ViewControllerUtils.rootViewController() else {
+            guard let presenter = ViewControllerUtils.presenter() else {
                 return result(HandlerHelpers.makeError("No view controller available"))
             }
             pendingResult = result
@@ -28,7 +28,7 @@ enum ShowPickerImpl {
             picker.delegate = delegate
             picker.predicateForSelectionOfContact = NSPredicate(value: true)
             pickerDelegate = delegate
-            rootVC.present(picker, animated: true)
+            presenter.present(picker, animated: true)
         }
     }
 
