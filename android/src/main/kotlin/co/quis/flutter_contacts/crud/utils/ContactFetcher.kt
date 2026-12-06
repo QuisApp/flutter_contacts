@@ -119,7 +119,6 @@ object ContactFetcher {
                 rawContactIds,
                 account,
                 mimeTypes,
-                contentResolver,
             )
         contentResolver.queryAndProcess(
             dataUri,

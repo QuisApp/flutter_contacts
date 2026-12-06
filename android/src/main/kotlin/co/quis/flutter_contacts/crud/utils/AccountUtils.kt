@@ -33,39 +33,6 @@ object AccountUtils {
             ?: emptyList()
     }
 
-    fun getRawContactIdsForAccountAndContacts(
-        contentResolver: ContentResolver,
-        account: Account,
-        contactIds: List<String>,
-    ): List<Long> {
-        if (contactIds.isEmpty()) return emptyList()
-        val resultIds = mutableListOf<Long>()
-        BatchHelper.forEachSelectionArgsBatch(contactIds) { batch ->
-            val selectionParts =
-                mutableListOf(
-                    "${RawContacts.ACCOUNT_TYPE} = ?",
-                    "${RawContacts.ACCOUNT_NAME} = ?",
-                    "${RawContacts.CONTACT_ID} IN (${batch.joinToString(",") { "?" }})",
-                )
-            val selectionArgs = mutableListOf(account.type, account.name)
-            selectionArgs.addAll(batch)
-            val ids =
-                contentResolver.queryAndProcess(
-                    RawContacts.CONTENT_URI,
-                    projection = arrayOf(RawContacts._ID),
-                    selection = selectionParts.joinToString(" AND "),
-                    selectionArgs = selectionArgs.toTypedArray(),
-                ) { cursor ->
-                    cursor
-                        .mapRows { cursor.getLongOrNull(RawContacts._ID) }
-                        .filterNotNull()
-                }
-                    ?: emptyList()
-            resultIds.addAll(ids)
-        }
-        return resultIds
-    }
-
     fun getContactIdsForAccount(
         contentResolver: ContentResolver,
         account: Account,
